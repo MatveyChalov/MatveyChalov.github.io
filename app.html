@@ -1,0 +1,2316 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>PetAge — калькулятор возраста питомцев</title>
+<style>
+  :root{
+    --bg:#121212;
+    --card:#1E1E24;
+    --accent:#FF6B35;
+    --text:#F5F5F5;
+    --muted:#9A9AA5;
+    --faint:#8A8A94;
+    --line:#26262C;
+    --line-soft:#33333B;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --serif:Georgia,"Times New Roman",serif;
+    color-scheme:dark;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  html{height:100%}
+  body{
+    min-height:100vh;
+    background-color:var(--bg);
+    background-image:radial-gradient(rgba(255,255,255,.022) .7px,transparent .8px);
+    background-size:4px 4px;
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+  }
+  ::selection{background:var(--accent);color:#121212}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  input:focus-visible,textarea:focus-visible{outline:none;border-bottom-color:var(--accent)}
+
+  .app{
+    width:100%;
+    max-width:420px;
+    min-height:100vh;
+    padding:0 22px 118px;
+    border-left:1px solid #1B1B21;
+    border-right:1px solid #1B1B21;
+    position:relative;
+  }
+
+  .masthead{padding:38px 0 0}
+  .kicker{
+    display:flex;align-items:center;gap:9px;
+    font-family:var(--mono);font-size:9px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--faint);
+  }
+  .kicker::before{content:"";width:20px;height:1px;background:var(--accent);flex:0 0 auto}
+  .brand-row{display:flex;align-items:flex-end;justify-content:space-between;margin-top:12px}
+  .brand{
+    font-family:var(--serif);
+    font-size:58px;font-weight:700;line-height:.95;letter-spacing:-2.5px;
+    color:var(--text);cursor:pointer;user-select:none;
+    padding:2px 0;
+  }
+  .brand .dot{color:var(--accent)}
+  .stamp{
+    font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--faint);border:1px solid var(--line-soft);border-radius:4px;
+    padding:5px 8px;margin-bottom:9px;transform:rotate(3deg);
+    transition:color .2s,border-color .2s,transform .2s;
+  }
+  .stamp.pro{color:var(--accent);border-color:var(--accent);transform:rotate(-2deg)}
+  .tagline{
+    margin-top:16px;max-width:330px;
+    font-size:14px;line-height:1.55;color:var(--muted);
+  }
+  .last-pass{
+    display:inline-flex;align-items:center;gap:5px;margin-top:12px;
+    background:none;border:0;padding:2px 0;cursor:pointer;
+    font-family:var(--mono);font-size:9px;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--faint);
+  }
+  .last-pass b{color:var(--text);font-weight:700}
+  .last-pass:hover{color:var(--accent)}
+  .last-pass:hover b{color:var(--accent)}
+
+  .step{margin-top:30px}
+  .step-head{display:flex;align-items:center;gap:9px;margin-bottom:8px;min-height:12px}
+  .step-num{font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--accent)}
+  .step-label{
+    font-family:var(--mono);font-size:9px;letter-spacing:.15em;
+    text-transform:uppercase;color:var(--faint);white-space:nowrap;
+  }
+  .rule{flex:1;height:1px;background:var(--line);min-width:12px}
+  .clear-hist{
+    font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--faint);background:none;border:0;cursor:pointer;padding:2px 0 2px 6px;
+  }
+  .clear-hist:hover,.clear-hist.armed{color:var(--accent)}
+
+  .animal-list{border-top:1px solid var(--line)}
+  .animal{
+    display:flex;align-items:center;gap:12px;width:100%;height:52px;
+    padding:0 4px;background:transparent;border:0;border-bottom:1px solid var(--line);
+    color:inherit;font:inherit;text-align:left;cursor:pointer;
+    transition:background .15s,box-shadow .15s;
+  }
+  .animal:hover{background:#17171C}
+  .animal:active{background:var(--card)}
+  .animal.active{background:var(--card);box-shadow:inset 3px 0 0 var(--accent)}
+  .a-emoji{width:26px;font-size:21px;line-height:1;text-align:center}
+  .a-name{flex:1;font-size:15px;font-weight:600;letter-spacing:.01em;color:#EDEDF0}
+  .animal.active .a-name{color:#fff}
+  .a-tag{
+    font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;
+    color:#73737C;white-space:nowrap;
+  }
+  .a-tag.locked{color:var(--muted);border:1px solid var(--line-soft);border-radius:4px;padding:3px 6px}
+  .a-tag.pro{color:var(--accent)}
+
+  .form-row{display:flex;gap:24px;margin-top:6px}
+  .field{display:flex;flex-direction:column;gap:3px}
+  .name-field{flex:1;min-width:0}
+  .age-field{width:92px;flex:0 0 92px}
+  .field label,.p-field label{
+    font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;
+    text-transform:uppercase;color:#777780;
+  }
+  .field input,.p-field input,.p-field textarea{
+    width:100%;background:transparent;border:0;border-bottom:1px solid var(--line-soft);
+    border-radius:0;color:var(--text);font-family:inherit;font-size:18px;
+    padding:8px 0 10px;outline:none;transition:border-color .15s;
+  }
+  .field input::placeholder{color:#5A5A63;font-size:15px}
+  .age-field input{font-family:var(--mono);font-size:17px;letter-spacing:-.02em}
+
+  .btn-primary{
+    width:100%;height:52px;margin-top:22px;padding:0 18px;
+    display:flex;align-items:center;justify-content:space-between;
+    background:var(--accent);color:#121212;border:0;border-radius:8px;
+    font-family:inherit;font-size:12.5px;font-weight:800;
+    letter-spacing:.09em;text-transform:uppercase;cursor:pointer;
+    transition:background .12s,transform .12s;
+  }
+  .btn-primary:hover{background:#FF7D4D}
+  .btn-primary:active{transform:scale(.995)}
+  .btn-primary .arrow{font-size:18px;font-weight:400;letter-spacing:0}
+
+  .result{
+    display:none;margin-top:30px;padding:18px 18px 16px;
+    background:var(--card);border:1px dashed #3A3A42;border-radius:10px;
+  }
+  .result.show{display:block;animation:rise .28s ease-out both}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .result-top{
+    display:flex;justify-content:space-between;gap:12px;
+    font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;
+    text-transform:uppercase;color:#777780;
+  }
+  #resMeta{text-align:right;color:var(--faint)}
+  .result-name{
+    margin-top:14px;font-family:var(--serif);font-size:25px;line-height:1.12;
+    letter-spacing:-.4px;color:#fff;overflow-wrap:anywhere;
+  }
+  .result-number{display:flex;align-items:baseline;gap:9px;margin-top:2px}
+  .result-number .n{
+    font-family:var(--serif);font-size:72px;font-weight:700;line-height:.95;
+    letter-spacing:-3px;color:var(--accent);font-variant-numeric:tabular-nums;
+  }
+  .result-unit{font-family:var(--serif);font-size:18px;color:var(--muted)}
+  .result-caption{
+    margin-top:3px;font-family:var(--mono);font-size:8.5px;
+    letter-spacing:.16em;text-transform:uppercase;color:#73737C;
+  }
+  blockquote{
+    margin:15px 0 0;font-family:var(--serif);font-style:italic;
+    font-size:17px;line-height:1.45;color:#E8E8EC;
+  }
+  blockquote::before{content:"«";color:var(--accent);font-style:normal}
+  blockquote::after{content:"»";color:var(--accent);font-style:normal}
+  .btn-share{
+    width:100%;height:44px;margin-top:16px;
+    background:transparent;color:var(--accent);
+    border:1px solid var(--accent);border-radius:8px;
+    font-family:inherit;font-size:11.5px;font-weight:700;
+    letter-spacing:.09em;text-transform:uppercase;cursor:pointer;
+    transition:background .12s;
+  }
+  .btn-share:hover{background:rgba(255,107,53,.09)}
+  .copy-ok{
+    display:none;margin-top:8px;text-align:center;
+    font-family:var(--mono);font-size:8.5px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--muted);
+  }
+  .passport-link{
+    display:block;width:100%;margin-top:12px;padding:5px 0;
+    background:none;border:0;cursor:pointer;
+    font-family:var(--mono);font-size:9px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--faint);text-align:center;
+  }
+  .passport-link:hover{color:var(--accent)}
+
+  .history-section{display:none}
+  .h-item{
+    display:flex;align-items:center;gap:10px;
+    padding:12px 2px;border-bottom:1px solid var(--line);
+  }
+  .h-emoji{width:24px;font-size:18px;text-align:center;line-height:1}
+  .h-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .h-name{
+    font-size:14px;font-weight:600;color:#EDEDF0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .h-sub{
+    font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;
+    text-transform:uppercase;color:#777780;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .h-age{
+    font-family:var(--mono);font-size:10px;letter-spacing:.02em;
+    color:var(--muted);white-space:nowrap;
+  }
+  .h-age b{font-size:13px;font-weight:700;color:var(--accent)}
+  .h-del{
+    width:26px;height:26px;flex:0 0 26px;
+    background:none;border:0;color:#5C5C65;font-size:16px;line-height:1;
+    cursor:pointer;border-radius:4px;
+  }
+  .h-del:hover{color:var(--accent)}
+
+  .colophon{
+    margin-top:30px;padding-top:16px;border-top:1px solid var(--line);
+    max-width:300px;font-size:11px;line-height:1.55;color:#66666F;
+  }
+
+  .passport-view{padding-top:0}
+  .passport-top{
+    display:flex;align-items:center;justify-content:space-between;
+    padding-top:22px;min-height:34px;
+  }
+  .back-btn{
+    background:none;border:0;color:var(--muted);cursor:pointer;
+    font-family:var(--mono);font-size:9px;letter-spacing:.1em;
+    text-transform:uppercase;padding:6px 0;
+  }
+  .back-btn:hover{color:var(--accent)}
+  .passport-brand{
+    font-family:var(--serif);font-size:20px;font-weight:700;letter-spacing:-.6px;
+  }
+  .passport-brand .dot{color:var(--accent)}
+  .passport-view.guest .passport-top{justify-content:flex-start}
+  .passport-view.guest .passport-editor{display:none}
+
+  .guest-note{
+    margin-top:20px;padding:12px 14px;
+    background:var(--card);border-left:2px solid var(--accent);
+    font-size:12px;line-height:1.55;color:var(--muted);
+  }
+
+  .pet-passport{
+    margin-top:20px;padding:16px;
+    background:var(--card);border:1px solid var(--line-soft);border-radius:12px;
+  }
+  .pp-top{
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    padding-bottom:10px;border-bottom:1px solid var(--line);
+  }
+  .pp-brand{font-family:var(--serif);font-size:16px;font-weight:700;letter-spacing:-.3px}
+  .pp-brand span{color:var(--accent)}
+  .pp-label{
+    font-family:var(--mono);font-size:7.5px;letter-spacing:.16em;
+    text-transform:uppercase;color:#73737C;text-align:right;
+  }
+  .pp-body{display:flex;gap:14px;margin-top:14px}
+  .pp-photo{
+    position:relative;width:88px;height:88px;flex:0 0 88px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden;
+  }
+  .pp-photo img{
+    position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;
+  }
+  .pp-emoji{font-size:38px;line-height:1}
+  .pp-main{flex:1;min-width:0}
+  .pp-name{
+    font-family:var(--serif);font-size:26px;line-height:1.1;letter-spacing:-.5px;
+    color:#fff;overflow-wrap:anywhere;
+  }
+  .pp-species{
+    margin-top:3px;font-family:var(--mono);font-size:8px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--faint);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .pp-age{display:flex;align-items:baseline;gap:6px;margin-top:8px}
+  .pp-age b{
+    font-family:var(--serif);font-size:34px;line-height:1;letter-spacing:-1.5px;
+    color:var(--accent);font-variant-numeric:tabular-nums;
+  }
+  .pp-age span{font-family:var(--serif);font-size:13px;color:var(--muted)}
+  .pp-caption{
+    margin-top:1px;font-family:var(--mono);font-size:7px;letter-spacing:.14em;
+    text-transform:uppercase;color:#73737C;
+  }
+  .pp-status{
+    margin-top:12px;font-family:var(--serif);font-style:italic;
+    font-size:14px;line-height:1.4;color:#E8E8EC;
+  }
+  .pp-status::before{content:"«";color:var(--accent);font-style:normal}
+  .pp-status::after{content:"»";color:var(--accent);font-style:normal}
+  .pp-details{
+    display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;
+    margin-top:12px;padding-top:10px;border-top:1px solid var(--line);
+  }
+  .pp-details div{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .pp-details span{
+    font-family:var(--mono);font-size:7px;letter-spacing:.12em;
+    text-transform:uppercase;color:#73737C;
+  }
+  .pp-details b{
+    font-size:11.5px;font-weight:600;color:#EDEDF0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .pp-line{
+    margin-top:9px;font-size:10.5px;line-height:1.45;color:var(--muted);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .pp-line:empty{display:none}
+  .pp-note{
+    margin-top:6px;font-size:11px;line-height:1.45;color:#9A9AA5;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .pp-note:empty{display:none}
+  .pp-foot{
+    display:flex;justify-content:space-between;gap:12px;
+    margin-top:12px;padding-top:9px;border-top:1px dashed #3A3A42;
+    font-family:var(--mono);font-size:7px;letter-spacing:.1em;
+    text-transform:uppercase;color:#5F5F68;
+  }
+
+  .photo-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .mini-btn{
+    background:transparent;border:1px solid var(--line-soft);border-radius:6px;
+    color:#C9C9D0;font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;
+    text-transform:uppercase;padding:8px 10px;cursor:pointer;
+  }
+  .mini-btn:hover{border-color:var(--accent);color:var(--accent)}
+  #removePhoto{border-color:transparent;color:#73737C;text-decoration:underline;text-underline-offset:3px;padding:8px 2px}
+  .privacy{
+    flex-basis:100%;margin-top:2px;
+    font-size:10px;line-height:1.45;color:#6F6F78;
+  }
+
+  .passport-form-head{margin-top:26px}
+  .passport-form{margin-top:4px}
+  .p-field{display:flex;flex-direction:column;gap:3px;margin-bottom:16px;min-width:0}
+  .p-field input,.p-field textarea{font-size:15px;padding:8px 0 9px;line-height:1.4}
+  .p-field input::placeholder,.p-field textarea::placeholder{color:#5A5A63;font-size:13px}
+  .p-field textarea{resize:none;min-height:42px}
+  .passport-form .form-row{margin-top:0;gap:22px}
+  #savePassport{margin-top:4px}
+  .passport-share-row{display:flex;gap:8px;margin-top:8px}
+  .btn-outline,.btn-ghost{
+    flex:1;height:44px;border-radius:8px;background:transparent;cursor:pointer;
+    font-family:inherit;font-size:10px;font-weight:700;
+    letter-spacing:.06em;text-transform:uppercase;
+  }
+  .btn-outline{border:1px solid var(--accent);color:var(--accent)}
+  .btn-outline:hover{background:rgba(255,107,53,.09)}
+  .btn-ghost{border:1px solid var(--line-soft);color:#C9C9D0}
+  .btn-ghost:hover{border-color:var(--muted);color:#fff}
+  .guest-actions{margin-top:16px}
+
+  .head-nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;margin-top:12px}
+  .head-nav .last-pass{margin-top:0}
+  .head-link{
+    background:none;border:0;padding:2px 0;cursor:pointer;
+    font-family:var(--mono);font-size:9px;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--accent);
+  }
+  .head-link:hover{text-decoration:underline;text-underline-offset:3px}
+
+  .publish-btn{
+    display:block;width:100%;margin-top:14px;padding:12px 0 0;
+    background:none;border:0;border-top:1px solid var(--line);cursor:pointer;
+    font-family:var(--mono);font-size:9px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--accent);text-align:center;
+  }
+  .publish-btn:hover{color:#fff}
+
+  .feed-view{padding-top:0}
+  .feed-intro{margin-top:24px}
+  .feed-head-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-top:6px}
+  .feed-title{font-family:var(--serif);font-size:38px;line-height:1;letter-spacing:-1.5px}
+  .feed-sub{margin-top:8px;max-width:330px;font-size:12.5px;line-height:1.55;color:var(--muted)}
+  .feed-settings{
+    background:none;border:0;padding:4px 0;cursor:pointer;
+    font-family:var(--mono);font-size:8px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--faint);white-space:nowrap;
+  }
+  .feed-settings:hover{color:var(--accent)}
+
+  .feed-setup{margin-top:18px;padding:16px;background:var(--card);border:1px solid var(--line-soft);border-radius:10px}
+  .setup-steps{margin:0 0 14px 16px;font-size:12px;line-height:1.55;color:var(--muted)}
+  .setup-steps li{margin-bottom:4px}
+  .setup-warn{
+    margin-top:10px;padding-left:10px;border-left:2px solid var(--accent);
+    font-size:10px;line-height:1.5;color:#8A8A94;
+  }
+  .setup-status{min-height:14px;margin-top:8px;font-family:var(--mono);font-size:8.5px;line-height:1.4;color:var(--faint)}
+  .setup-status.bad{color:#FF8360}
+  .setup-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+  .setup-reset{
+    background:none;border:0;color:#73737C;font-family:var(--mono);font-size:8px;
+    letter-spacing:.08em;text-transform:uppercase;cursor:pointer;
+    text-decoration:underline;text-underline-offset:3px;
+  }
+  .setup-reset:hover{color:var(--accent)}
+  .sql-box{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+  .sql-box summary{
+    font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--faint);cursor:pointer;
+  }
+  .sql-box pre{
+    margin-top:8px;padding:10px;background:var(--bg);border:1px solid var(--line);
+    border-radius:6px;font-family:var(--mono);font-size:8px;line-height:1.5;
+    color:#C9C9D0;max-height:200px;overflow:auto;white-space:pre-wrap;word-break:break-word;
+  }
+  .sql-copy{margin-top:8px}
+
+  .feed-composer{margin-top:18px;padding:14px;background:var(--card);border:1px solid var(--line-soft);border-radius:10px}
+  .composer-name-row{display:flex;align-items:center;gap:10px}
+  #feedName{
+    flex:1;min-width:0;background:transparent;border:0;border-bottom:1px solid var(--line-soft);
+    color:var(--text);font-size:14px;padding:4px 0 7px;outline:none;
+  }
+  #feedName:focus{border-bottom-color:var(--accent)}
+  .composer-anon{font-family:var(--mono);font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;color:#73737C;white-space:nowrap}
+  #feedBody{
+    width:100%;margin-top:10px;min-height:64px;resize:none;background:var(--bg);
+    border:1px solid var(--line);border-radius:8px;color:var(--text);
+    font-family:inherit;font-size:13px;line-height:1.5;padding:10px;outline:none;
+  }
+  #feedBody:focus{border-color:var(--accent)}
+  .composer-actions{display:flex;align-items:center;gap:8px;margin-top:10px}
+  .feed-count{font-family:var(--mono);font-size:8px;color:#73737C}
+  .feed-send{
+    margin-left:auto;height:40px;padding:0 18px;border:0;border-radius:7px;
+    background:var(--accent);color:#121212;font-family:inherit;font-size:10px;
+    font-weight:800;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;
+  }
+  .feed-send:disabled{opacity:.5;cursor:default}
+  .feed-attach{
+    display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px 10px;
+    background:var(--bg);border:1px solid var(--line);border-left:2px solid var(--accent);
+    border-radius:6px;
+  }
+  .fa-emoji{font-size:20px}
+  .fa-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .fa-main b{font-size:12px;color:#EDEDF0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fa-main span{
+    font-family:var(--mono);font-size:7.5px;letter-spacing:.05em;
+    text-transform:uppercase;color:#8A8A94;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .fa-remove{background:none;border:0;color:#73737C;font-size:16px;cursor:pointer;padding:2px 4px}
+  .fa-remove:hover{color:var(--accent)}
+
+  .feed-toolbar{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    margin-top:18px;padding-bottom:8px;border-bottom:1px solid var(--line);
+  }
+  #feedStatus{
+    font-family:var(--mono);font-size:8px;letter-spacing:.06em;
+    text-transform:uppercase;color:#73737C;line-height:1.4;
+  }
+  .feed-tool{
+    background:none;border:0;padding:0;cursor:pointer;
+    font-family:var(--mono);font-size:8px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--faint);white-space:nowrap;
+  }
+  .feed-tool:hover{color:var(--accent)}
+  .feed-tool:disabled{opacity:.4;cursor:default}
+  .feed-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  .feed-post{padding:13px 14px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+  .post-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .post-author{font-size:12px;font-weight:700;color:#EDEDF0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .post-time{font-family:var(--mono);font-size:7.5px;letter-spacing:.06em;text-transform:uppercase;color:#73737C;white-space:nowrap}
+  .post-body{margin-top:5px;font-size:13px;line-height:1.55;color:#D9D9E0;white-space:pre-wrap;overflow-wrap:anywhere}
+  .post-passport{
+    display:flex;gap:10px;margin-top:10px;padding:9px 10px;
+    background:var(--bg);border:1px solid var(--line);border-left:2px solid var(--accent);
+    border-radius:6px;
+  }
+  .post-emoji{font-size:22px;line-height:1}
+  .post-pp{flex:1;min-width:0}
+  .post-pp-name{font-family:var(--serif);font-size:16px;font-weight:700;line-height:1.1;color:#fff}
+  .post-pp-sub{
+    margin-top:2px;font-family:var(--mono);font-size:7.5px;letter-spacing:.05em;
+    text-transform:uppercase;color:#8A8A94;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .post-pp-status{margin-top:4px;font-family:var(--serif);font-style:italic;font-size:11px;line-height:1.35;color:#C9C9D0}
+  .post-pp-status::before{content:"«";color:var(--accent);font-style:normal}
+  .post-pp-status::after{content:"»";color:var(--accent);font-style:normal}
+  .feed-empty{padding:24px 0;text-align:center;font-size:12px;line-height:1.5;color:#73737C}
+
+  .overlay{
+    position:fixed;inset:0;z-index:30;display:none;
+    align-items:center;justify-content:center;padding:24px;
+    overflow-y:auto;background:rgba(0,0,0,.76);
+  }
+  .overlay.show{display:flex;animation:fade .16s ease-out}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .modal{
+    width:100%;max-width:330px;position:relative;margin:auto;
+    background:var(--card);border:1px solid var(--line-soft);border-radius:12px;
+    padding:24px 22px 18px;box-shadow:0 24px 70px rgba(0,0,0,.55);
+  }
+  .modal:focus{outline:none}
+  .modal-stamp{
+    position:absolute;top:16px;right:16px;
+    font-family:var(--mono);font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--accent);border:1px solid var(--accent);border-radius:4px;
+    padding:4px 7px;transform:rotate(3deg);
+  }
+  .modal-emoji{font-size:28px;line-height:1}
+  .modal h3{
+    margin-top:10px;padding-right:48px;
+    font-family:var(--serif);font-size:25px;line-height:1.2;letter-spacing:-.4px;
+  }
+  .modal p{margin-top:9px;font-size:13px;line-height:1.55;color:var(--muted)}
+  .modal-price{
+    margin-top:16px;font-family:var(--serif);font-size:44px;line-height:1;
+    color:var(--text);letter-spacing:-1px;
+  }
+  .modal-price span{font-size:20px;color:var(--muted)}
+  .modal-note{
+    margin-top:5px;font-family:var(--mono);font-size:8px;
+    letter-spacing:.12em;text-transform:uppercase;color:#73737C;
+  }
+  .modal .btn-primary{margin-top:18px}
+  .modal-close{
+    display:block;width:100%;margin-top:11px;
+    background:none;border:0;color:#7C7C86;
+    font-family:inherit;font-size:12px;cursor:pointer;
+    text-decoration:underline;text-underline-offset:3px;
+  }
+  .modal-close:hover{color:var(--text)}
+
+  .ad{
+    position:fixed;left:50%;bottom:0;transform:translateX(-50%);
+    width:100%;max-width:420px;z-index:20;
+    display:flex;align-items:center;gap:9px;
+    padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+    background:var(--card);border-top:1px solid var(--line-soft);
+  }
+  .ad-label{
+    font-family:var(--mono);font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;
+    color:#73737C;border:1px solid var(--line-soft);border-radius:3px;
+    padding:2px 4px;white-space:nowrap;
+  }
+  .ad-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .ad-text b{font-size:12.5px;font-weight:700;color:#EDEDF0}
+  .ad-text span{
+    font-size:10.5px;color:var(--faint);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .ad-link{
+    background:none;border:0;padding:4px 0 4px 6px;
+    font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--accent);text-decoration:underline;text-underline-offset:3px;
+    cursor:pointer;white-space:nowrap;
+  }
+
+  .toast{
+    position:fixed;left:50%;bottom:88px;z-index:60;
+    max-width:calc(100% - 40px);
+    padding:10px 14px;border:1px solid var(--line-soft);border-left:2px solid var(--accent);
+    border-radius:4px;background:var(--card);color:var(--text);
+    font-family:var(--mono);font-size:10.5px;line-height:1.4;text-align:center;
+    opacity:0;pointer-events:none;
+    transform:translate(-50%,6px);
+    transition:opacity .18s,transform .18s;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  .cam-overlay{
+    position:fixed;inset:0;z-index:50;display:none;
+    align-items:center;justify-content:center;padding:18px;
+    background:#0B0B0D;
+  }
+  .cam-overlay.show{display:flex}
+  .cam-box{width:100%;max-width:380px}
+  .cam-head{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:10px;font-family:var(--mono);font-size:9px;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+  }
+  .cam-head button{
+    background:none;border:0;color:var(--text);font-size:22px;line-height:1;
+    cursor:pointer;padding:2px 4px;
+  }
+  .cam-stage{
+    background:#000;border:1px solid var(--line-soft);border-radius:10px;
+    overflow:hidden;aspect-ratio:4/3;
+  }
+  #camVideo{width:100%;height:100%;object-fit:cover;display:block}
+  .cam-actions{display:flex;justify-content:center;margin-top:14px}
+  .shutter{
+    height:46px;padding:0 26px;border-radius:23px;border:0;
+    background:var(--accent);color:#121212;cursor:pointer;
+    font-family:inherit;font-size:11px;font-weight:800;
+    letter-spacing:.09em;text-transform:uppercase;
+  }
+  .cam-hint{
+    margin-top:8px;text-align:center;
+    font-size:10px;line-height:1.45;color:#73737C;
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div id="calcView">
+      <header class="masthead">
+        <div class="kicker">калькулятор возраста питомцев</div>
+        <div class="brand-row">
+          <h1 class="brand" id="title">PetAge<span class="dot">.</span></h1>
+          <div class="stamp" id="proBadge">free</div>
+        </div>
+        <p class="tagline">Переводим кошачьи, собачьи и черепашьи годы в человеческие. Без регистрации — просто посчитать.</p>
+        <div class="head-nav">
+          <button class="last-pass" id="lastPassBtn" hidden>Мой паспорт: <b id="lastPassName"></b> <span>→</span></button>
+          <button class="head-link" id="feedBtn">Общий чат →</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="step">
+          <div class="step-head">
+            <span class="step-num">01</span>
+            <span class="step-label">кто у тебя живёт</span>
+            <span class="rule"></span>
+          </div>
+          <div class="animal-list" id="animalGrid"></div>
+        </section>
+
+        <section class="step">
+          <div class="step-head">
+            <span class="step-num">02</span>
+            <span class="step-label">паспорт питомца</span>
+            <span class="rule"></span>
+          </div>
+          <div class="form-row">
+            <div class="field name-field">
+              <label for="name">имя</label>
+              <input id="name" type="text" placeholder="Барсик" maxlength="20" autocomplete="off">
+            </div>
+            <div class="field age-field">
+              <label for="age">возраст, лет</label>
+              <input id="age" type="number" min="0" max="300" step="0.1" inputmode="decimal" placeholder="7">
+            </div>
+          </div>
+          <button class="btn-primary" id="calcBtn">
+            <span>Считать возраст</span>
+            <span class="arrow">→</span>
+          </button>
+        </section>
+
+        <section class="result" id="result" aria-live="polite">
+          <div class="result-top">
+            <span>результат</span>
+            <span id="resMeta"></span>
+          </div>
+          <div class="result-name"><span id="resEmoji">🐱</span> <span id="resName">Барсик</span></div>
+          <div class="result-number"><span class="n" id="resNumber">0</span><span class="result-unit" id="resUnit">лет</span></div>
+          <div class="result-caption">по-человечески</div>
+          <blockquote id="resStatus"></blockquote>
+          <button class="btn-share" id="shareBtn">Скопировать для чата</button>
+          <div class="copy-ok" id="copyOk">скопировано — вставляй</div>
+          <button class="passport-link" id="passportBtn">Заполнить паспорт питомца →</button>
+        </section>
+
+        <section class="step history-section" id="historyCard">
+          <div class="step-head">
+            <span class="step-num">03</span>
+            <span class="step-label">последние расчёты</span>
+            <span class="rule"></span>
+            <button class="clear-hist" id="clearHist">очистить</button>
+          </div>
+          <div class="history" id="history"></div>
+        </section>
+
+        <p class="colophon">PetAge — развлекательный калькулятор. Цифры приблизительные, питомцы — нет.</p>
+      </main>
+    </div>
+
+    <section class="passport-view" id="passportView" hidden>
+      <div class="passport-top">
+        <button class="back-btn" id="passportBack">← назад</button>
+        <span class="passport-brand">PetAge<span class="dot">.</span></span>
+      </div>
+
+      <div class="guest-note" id="guestNote" hidden>
+        Тебе прислали паспорт питомца. Фото осталось у хозяина — в ссылку оно не влезло.
+      </div>
+
+      <div class="pet-passport" id="passportCard">
+        <div class="pp-top">
+          <span class="pp-brand">PetAge<span>.</span></span>
+          <span class="pp-label">паспорт<br>питомца</span>
+        </div>
+        <div class="pp-body">
+          <div class="pp-photo">
+            <img id="ppImg" alt="Фото питомца">
+            <span class="pp-emoji" id="ppEmoji">🐱</span>
+          </div>
+          <div class="pp-main">
+            <div class="pp-name" id="ppName">Барсик</div>
+            <div class="pp-species" id="ppSpecies">кошка</div>
+            <div class="pp-age"><b id="ppHuman">—</b><span id="ppUnit"></span></div>
+            <div class="pp-caption">по-человечески</div>
+          </div>
+        </div>
+        <div class="pp-status" id="ppStatus">возраст пока не указан</div>
+        <div class="pp-details">
+          <div><span>родился</span><b id="ppBirth">—</b></div>
+          <div><span>вес</span><b id="ppWeight">—</b></div>
+        </div>
+        <div class="pp-line" id="ppVaccLine"></div>
+        <div class="pp-note" id="ppNotes"></div>
+        <div class="pp-foot">
+          <span>PetAge · считаем по-человечески</span>
+          <span id="ppSerial">PTG-0000</span>
+        </div>
+      </div>
+
+      <div class="passport-editor">
+        <div class="photo-actions">
+          <button class="mini-btn" id="cameraBtn">Снять на камеру</button>
+          <button class="mini-btn" id="uploadBtn">Загрузить фото</button>
+          <button class="mini-btn" id="removePhoto" hidden>Убрать</button>
+          <input type="file" id="photoInput" accept="image/*" hidden>
+          <p class="privacy">Фото и данные остаются в этом браузере.</p>
+        </div>
+
+        <div class="step-head passport-form-head">
+          <span class="step-label">данные</span>
+          <span class="rule"></span>
+        </div>
+
+        <div class="passport-form">
+          <div class="p-field">
+            <label for="pName">кличка</label>
+            <input id="pName" type="text" maxlength="20" placeholder="Барсик" autocomplete="off">
+          </div>
+          <div class="p-field">
+            <label for="pBreed">порода</label>
+            <input id="pBreed" type="text" maxlength="40" placeholder="например, беспородный">
+          </div>
+          <div class="form-row">
+            <div class="p-field" style="flex:1;margin-bottom:16px">
+              <label for="pBirth">дата рождения</label>
+              <input id="pBirth" type="date">
+            </div>
+            <div class="p-field" style="width:92px;flex:0 0 92px;margin-bottom:16px">
+              <label for="pWeight">вес, кг</label>
+              <input id="pWeight" type="number" min="0" max="500" step="0.1" inputmode="decimal" placeholder="4,2">
+            </div>
+          </div>
+          <div class="p-field">
+            <label for="pVacc">прививки</label>
+            <input id="pVacc" type="text" maxlength="70" placeholder="комплексная, 12.03.2026">
+          </div>
+          <div class="p-field">
+            <label for="pNotes">заметки</label>
+            <textarea id="pNotes" maxlength="140" rows="2" placeholder="характер и привычки"></textarea>
+          </div>
+        </div>
+
+        <button class="btn-primary" id="savePassport">
+          <span>Сохранить паспорт</span>
+          <span class="arrow">→</span>
+        </button>
+        <div class="passport-share-row">
+          <button class="btn-outline" id="shareLinkBtn">Копировать ссылку</button>
+          <button class="btn-ghost" id="downloadBtn">Скачать PNG</button>
+        </div>
+        <p class="privacy" style="margin-top:8px">В ссылку передаётся только текст. Фото остаётся у тебя.</p>
+        <button class="publish-btn" id="publishBtn">Опубликовать в общий чат →</button>
+        <p class="privacy" style="margin-top:2px">В ленту уйдёт кличка, вид, возраст и статус. Без фото.</p>
+      </div>
+
+      <div class="guest-actions" id="guestActions" hidden>
+        <button class="btn-primary" id="guestCta">
+          <span>Посчитать своего питомца</span>
+          <span class="arrow">→</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="feed-view" id="feedView" hidden>
+      <div class="passport-top">
+        <button class="back-btn" id="feedBack">← назад</button>
+        <span class="passport-brand">PetAge<span class="dot">.</span></span>
+      </div>
+
+      <div class="feed-intro">
+        <div class="kicker">лента владельцев</div>
+        <div class="feed-head-row">
+          <h1 class="feed-title">Общий чат</h1>
+        </div>
+        <p class="feed-sub">Паспорта и новости питомцев. Без фото и контактов.</p>
+      </div>
+
+      <div class="feed-composer" id="feedComposer" hidden>
+        <div class="composer-name-row">
+          <input id="feedName" maxlength="24" placeholder="Владелец" autocomplete="off">
+          <span class="composer-anon">анонимно</span>
+        </div>
+        <textarea id="feedBody" maxlength="280" placeholder="Что нового у питомца?"></textarea>
+        <div class="feed-attach" id="feedAttach" hidden>
+          <span class="fa-emoji" id="faEmoji">🐱</span>
+          <div class="fa-main"><b id="faName"></b><span id="faSub"></span></div>
+          <button class="fa-remove" id="faRemove" aria-label="Убрать паспорт">×</button>
+        </div>
+        <div class="composer-actions">
+          <button class="mini-btn" id="attachPassportBtn">Прикрепить паспорт</button>
+          <span class="feed-count" id="feedCount">0/280</span>
+          <button class="feed-send" id="feedSend">Отправить</button>
+        </div>
+        <p class="privacy">Публично. Без фото, адресов и контактов.</p>
+      </div>
+
+      <div class="feed-toolbar" id="feedToolbar" hidden>
+        <span id="feedStatus" aria-live="polite"></span>
+        <button class="feed-tool" id="feedRefresh">обновить</button>
+      </div>
+      <div class="feed-list" id="feedList"></div>
+      <div class="feed-empty" id="feedEmpty" hidden></div>
+    </section>
+  </div>
+
+  <aside class="ad" aria-label="Реклама">
+    <span class="ad-label">реклама</span>
+    <div class="ad-text">
+      <b>Зоомагазин «Лапки»</b>
+      <span>−20% на корм по коду PETAGE</span>
+    </div>
+    <button class="ad-link" id="adBtn">взять</button>
+  </aside>
+
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="modal" id="modalBox" role="dialog" aria-modal="true" aria-labelledby="mTitle" tabindex="-1">
+      <div class="modal-stamp">pro</div>
+      <div class="modal-emoji" id="mEmoji">🐹</div>
+      <h3 id="mTitle">Хомяк — это PRO</h3>
+      <p id="mText">Хомяк, попугай и черепаха живут в PRO-версии. Один платёж — и все открыты навсегда.</p>
+      <div class="modal-price">99 <span>₽</span></div>
+      <div class="modal-note">без подписки · навсегда</div>
+      <button class="btn-primary" id="buyBtn">
+        <span>Купить PRO</span>
+        <span class="arrow">→</span>
+      </button>
+      <button class="modal-close" id="closeBtn">Пока не надо</button>
+    </div>
+  </div>
+
+  <div class="cam-overlay" id="camOverlay">
+    <div class="cam-box">
+      <div class="cam-head">
+        <span>съёмка</span>
+        <button id="camClose" aria-label="Закрыть камеру">×</button>
+      </div>
+      <div class="cam-stage">
+        <video id="camVideo" autoplay playsinline muted></video>
+      </div>
+      <div class="cam-actions">
+        <button class="shutter" id="camShoot">Снять</button>
+      </div>
+      <p class="cam-hint">Наведи на питомца. Кадр сохранится только у тебя.</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  (function(){
+    var animals = {
+      cat:      { name:'Кошка',    emoji:'🐱', free:true,  fn:function(a){ return a<=1 ? a*15 : (a===2 ? 24 : 24+(a-2)*4); } },
+      dog:      { name:'Собака',   emoji:'🐶', free:true,  fn:function(a){ return a<=1 ? a*15 : (a===2 ? 24 : 24+(a-2)*5); } },
+      hamster:  { name:'Хомяк',    emoji:'🐹', free:false, fn:function(a){ return Math.round(a*30); } },
+      parrot:   { name:'Попугай',  emoji:'🦜', free:false, fn:function(a){ return Math.round(a*4); } },
+      tortoise: { name:'Черепаха', emoji:'🐢', free:false, fn:function(a){ return Math.round(a*6); } }
+    };
+    var order = ['cat','dog','hamster','parrot','tortoise'];
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var LS_PASS = 'petage_passports_v1';
+    var LS_LAST = 'petage_last_passport';
+
+    function $(id){ return document.getElementById(id); }
+
+    function loadHistory(){
+      try { return JSON.parse(localStorage.getItem('petage_history')) || []; }
+      catch(e){ return []; }
+    }
+
+    function loadPassports(){
+      try {
+        var value = JSON.parse(localStorage.getItem(LS_PASS));
+        return (value && typeof value === 'object') ? value : {};
+      } catch(e){ return {}; }
+    }
+
+    var state = {
+      pro: localStorage.getItem('petage_pro') === '1',
+      selected: 'cat',
+      history: loadHistory(),
+      passports: loadPassports(),
+      lastKey: localStorage.getItem(LS_LAST) || null,
+      current: null,
+      baseAge: null,
+      photo: null,
+      editingKey: null,
+      guest: null,
+      calcScroll: 0
+    };
+
+    function yearsWord(n){
+      n = Number(n);
+      var abs = Math.abs(n);
+      if(abs % 1 !== 0) return 'года';
+      var tail = abs % 100;
+      var d = tail % 10;
+      if(tail > 10 && tail < 20) return 'лет';
+      if(d === 1) return 'год';
+      if(d >= 2 && d <= 4) return 'года';
+      return 'лет';
+    }
+
+    function fmt(v){
+      return String(v).replace(/\.0$/,'').replace('.', ',');
+    }
+
+    function formatDate(value){
+      if(!value) return '—';
+      var d = new Date(value + 'T00:00:00');
+      if(isNaN(d.getTime())) return value;
+      return String(d.getDate()).padStart(2,'0') + '.' +
+             String(d.getMonth()+1).padStart(2,'0') + '.' + d.getFullYear();
+    }
+
+    function formatWeight(value){
+      if(value === '' || value === null || value === undefined) return '—';
+      return String(value).replace('.', ',') + ' кг';
+    }
+
+    function statusFor(h){
+      if(h <= 0) return 'ещё даже не открыл глаза';
+      if(h < 3)  return 'учится ходить и грызть тапки';
+      if(h < 13) return 'садик, мультики, ни одной проблемы';
+      if(h < 20) return 'подросток: наушники и закрытая дверь';
+      if(h < 35) return 'первая работа, первый шкаф';
+      if(h <= 50) return 'переживает кризис среднего возраста';
+      if(h < 65) return 'уже всё понял, но ещё держится';
+      return 'пенсия: окно, солнце, никакой суеты';
+    }
+
+    function serialFor(text){
+      var h = 0;
+      for(var i = 0; i < text.length; i++){
+        h = (h * 31 + text.charCodeAt(i)) >>> 0;
+      }
+      var s = h.toString(36).toUpperCase();
+      while(s.length < 4) s = '0' + s;
+      return 'PTG-' + s.slice(0,4);
+    }
+
+    function ageFromBirth(value){
+      if(!value) return null;
+      var b = new Date(value + 'T00:00:00');
+      if(isNaN(b.getTime())) return null;
+      var now = new Date();
+      if(b.getTime() > now.getTime()) return null;
+      var years = (now.getTime() - b.getTime()) / 31557600000;
+      if(!isFinite(years) || years < 0) return null;
+      return Math.round(years * 10) / 10;
+    }
+
+    function renderPro(){
+      var stamp = $('proBadge');
+      stamp.textContent = state.pro ? 'pro' : 'free';
+      stamp.classList.toggle('pro', state.pro);
+    }
+
+    function renderAnimals(){
+      var grid = $('animalGrid');
+      grid.innerHTML = '';
+      order.forEach(function(key){
+        var a = animals[key];
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'animal' + (state.selected === key ? ' active' : '');
+        btn.dataset.key = key;
+        btn.setAttribute('aria-pressed', state.selected === key ? 'true' : 'false');
+
+        var emoji = document.createElement('span');
+        emoji.className = 'a-emoji';
+        emoji.textContent = a.emoji;
+
+        var name = document.createElement('span');
+        name.className = 'a-name';
+        name.textContent = a.name;
+
+        var tag = document.createElement('span');
+        if(a.free){
+          tag.className = 'a-tag';
+          tag.textContent = 'free';
+        } else if(state.pro){
+          tag.className = 'a-tag pro';
+          tag.textContent = 'pro';
+        } else {
+          tag.className = 'a-tag locked';
+          tag.textContent = '🔒 pro';
+        }
+
+        btn.append(emoji, name, tag);
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderHistory(){
+      var card = $('historyCard');
+      var box = $('history');
+      box.innerHTML = '';
+      if(state.history.length === 0){
+        card.style.display = 'none';
+        return;
+      }
+      card.style.display = 'block';
+      state.history.forEach(function(e, i){
+        var row = document.createElement('div');
+        row.className = 'h-item';
+
+        var emoji = document.createElement('span');
+        emoji.className = 'h-emoji';
+        emoji.textContent = e.emoji;
+
+        var main = document.createElement('div');
+        main.className = 'h-main';
+        var name = document.createElement('span');
+        name.className = 'h-name';
+        name.textContent = e.name;
+        var sub = document.createElement('span');
+        sub.className = 'h-sub';
+        sub.textContent = e.animal.toLowerCase() + ' · ' + e.age + ' ' + yearsWord(e.age);
+        main.append(name, sub);
+
+        var age = document.createElement('span');
+        age.className = 'h-age';
+        var num = document.createElement('b');
+        num.textContent = e.human;
+        age.append(num, document.createTextNode(' ' + yearsWord(e.human)));
+
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'h-del';
+        del.dataset.i = i;
+        del.setAttribute('aria-label', 'Удалить расчёт ' + e.name);
+        del.textContent = '×';
+
+        row.append(emoji, main, age, del);
+        box.appendChild(row);
+      });
+    }
+
+    function renderLastPass(){
+      var keys = Object.keys(state.passports);
+      if(!keys.length){
+        $('lastPassBtn').hidden = true;
+        return;
+      }
+      var key = state.lastKey;
+      if(!key || !state.passports[key]){
+        key = keys.sort(function(a,b){
+          return (state.passports[b].updatedAt || 0) - (state.passports[a].updatedAt || 0);
+        })[0];
+      }
+      $('lastPassName').textContent = state.passports[key].name;
+      $('lastPassBtn').dataset.key = key;
+      $('lastPassBtn').hidden = false;
+    }
+
+    var numFrame = null;
+    var numFallback = null;
+    function animateNumber(el, to){
+      if(numFrame) cancelAnimationFrame(numFrame);
+      clearTimeout(numFallback);
+      if(reduceMotion){ el.textContent = to; return; }
+      var start = performance.now();
+      var duration = 480;
+      function tick(now){
+        var p = Math.min(1, (now - start) / duration);
+        var eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.round(to * eased);
+        if(p < 1){
+          numFrame = requestAnimationFrame(tick);
+        } else {
+          clearTimeout(numFallback);
+        }
+      }
+      numFrame = requestAnimationFrame(tick);
+      numFallback = setTimeout(function(){
+        if(numFrame) cancelAnimationFrame(numFrame);
+        el.textContent = to;
+      }, 800);
+    }
+
+    var copyTimer;
+    function compute(){
+      var nameInput = $('name');
+      var ageInput = $('age');
+      var name = nameInput.value.trim() || 'Питомец';
+      var ageRaw = parseFloat(String(ageInput.value).replace(',', '.'));
+
+      if(!isFinite(ageRaw) || ageRaw < 0){
+        toast('Нужен возраст числом.');
+        return;
+      }
+      if(ageRaw > 300){
+        toast('Проверь возраст — столько не живут.');
+        return;
+      }
+
+      var a = animals[state.selected];
+      if(!a.free && !state.pro){
+        openPaywall(state.selected);
+        return;
+      }
+
+      var human = Math.round(a.fn(ageRaw));
+      var status = statusFor(human);
+
+      state.current = { animal: state.selected, name: name, age: ageRaw };
+      state.baseAge = ageRaw;
+
+      $('resMeta').textContent = a.name.toLowerCase() + ' · ' + fmt(ageRaw) + ' ' + yearsWord(ageRaw);
+      $('resEmoji').textContent = a.emoji;
+      $('resName').textContent = name;
+      $('resUnit').textContent = yearsWord(human);
+      $('resStatus').textContent = status;
+      animateNumber($('resNumber'), human);
+
+      var box = $('result');
+      box.classList.remove('show');
+      void box.offsetWidth;
+      box.classList.add('show');
+
+      $('copyOk').style.display = 'none';
+      clearTimeout(copyTimer);
+
+      state.history.unshift({
+        animal: a.name,
+        emoji: a.emoji,
+        name: name,
+        age: fmt(ageRaw),
+        human: human,
+        status: status,
+        ts: Date.now()
+      });
+      state.history = state.history.slice(0, 8);
+      localStorage.setItem('petage_history', JSON.stringify(state.history));
+      renderHistory();
+
+      setTimeout(function(){
+        var banner = document.querySelector('.ad');
+        var bannerH = banner ? banner.getBoundingClientRect().height : 0;
+        var rect = box.getBoundingClientRect();
+        var bottomLimit = window.innerHeight - bannerH - 14;
+        var topLimit = 14;
+        if(rect.bottom > bottomLimit){
+          window.scrollBy({ top: rect.bottom - bottomLimit, behavior:'auto' });
+        } else if(rect.top < topLimit){
+          window.scrollBy({ top: rect.top - topLimit, behavior:'auto' });
+        }
+      }, 80);
+    }
+
+    function writeClipboard(text, done){
+      function fallback(){
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        try { document.execCommand('copy'); } catch(e){}
+        document.body.removeChild(ta);
+        if(done) done();
+      }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){
+          if(done) done();
+        }, fallback);
+      } else {
+        fallback();
+      }
+    }
+
+    function share(){
+      var e = state.history[0];
+      if(!e) return;
+      var text =
+        e.emoji + ' ' + e.name + ': ' + e.human + ' ' + yearsWord(e.human) + ' по-человечески.\n' +
+        'Статус — «' + e.status + '».\n' +
+        'Считай своего: PetAge';
+      writeClipboard(text, function(){
+        var ok = $('copyOk');
+        ok.style.display = 'block';
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(function(){ ok.style.display = 'none'; }, 2400);
+      });
+    }
+
+    var lastFocus = null;
+    function openPaywall(key){
+      var a = animals[key];
+      $('mEmoji').textContent = a.emoji;
+      $('mTitle').textContent = a.name + ' — это PRO';
+      lastFocus = document.activeElement;
+      var overlay = $('overlay');
+      overlay.classList.add('show');
+      overlay.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      $('modalBox').focus({ preventScroll:true });
+    }
+
+    function closePaywall(){
+      var overlay = $('overlay');
+      overlay.classList.remove('show');
+      overlay.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      if(lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll:true });
+      lastFocus = null;
+    }
+
+    var toastTimer;
+    function toast(msg){
+      var t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 1900);
+    }
+
+    var clicks = 0;
+    var clickTimer;
+    $('title').addEventListener('click', function(){
+      clicks++;
+      clearTimeout(clickTimer);
+      clickTimer = setTimeout(function(){ clicks = 0; }, 2000);
+      if(clicks < 5) return;
+      clicks = 0;
+      if(state.pro) return;
+      state.pro = true;
+      localStorage.setItem('petage_pro', '1');
+      renderPro();
+      renderAnimals();
+      if($('overlay').classList.contains('show')) closePaywall();
+      toast('PRO открыт. Только никому.');
+    });
+
+    $('animalGrid').addEventListener('click', function(e){
+      var btn = e.target.closest('.animal');
+      if(!btn) return;
+      var key = btn.dataset.key;
+      if(!animals[key].free && !state.pro){
+        openPaywall(key);
+        return;
+      }
+      state.selected = key;
+      renderAnimals();
+    });
+
+    $('calcBtn').addEventListener('click', compute);
+    $('shareBtn').addEventListener('click', share);
+    $('buyBtn').addEventListener('click', function(){
+      toast('Демо-режим');
+      closePaywall();
+    });
+    $('closeBtn').addEventListener('click', closePaywall);
+    $('overlay').addEventListener('click', function(e){
+      if(e.target === this) closePaywall();
+    });
+    $('adBtn').addEventListener('click', function(){
+      toast('Промокод PETAGE: −20% на корм.');
+    });
+
+    $('history').addEventListener('click', function(e){
+      var btn = e.target.closest('.h-del');
+      if(!btn) return;
+      state.history.splice(Number(btn.dataset.i), 1);
+      localStorage.setItem('petage_history', JSON.stringify(state.history));
+      renderHistory();
+    });
+
+    var clearBtn = $('clearHist');
+    var clearArmed = false;
+    var clearTimer;
+    function resetClear(){
+      clearArmed = false;
+      clearBtn.textContent = 'очистить';
+      clearBtn.classList.remove('armed');
+      clearTimeout(clearTimer);
+    }
+    clearBtn.addEventListener('click', function(){
+      if(!state.history.length) return;
+      if(!clearArmed){
+        clearArmed = true;
+        clearBtn.textContent = 'точно?';
+        clearBtn.classList.add('armed');
+        clearTimer = setTimeout(resetClear, 2500);
+        return;
+      }
+      state.history = [];
+      localStorage.setItem('petage_history', JSON.stringify(state.history));
+      renderHistory();
+      resetClear();
+      toast('История стёрта.');
+    });
+
+    ['name','age'].forEach(function(id){
+      $(id).addEventListener('keydown', function(e){
+        if(e.key === 'Enter'){ e.preventDefault(); compute(); }
+      });
+    });
+
+    function fillPassportForm(p){
+      $('pName').value = p.name || '';
+      $('pBreed').value = p.breed || '';
+      $('pBirth').value = p.birth || '';
+      $('pWeight').value = p.weight || '';
+      $('pVacc').value = p.vacc || '';
+      $('pNotes').value = p.notes || '';
+    }
+
+    function collectPassport(){
+      var name = $('pName').value.trim() || 'Питомец';
+      var birth = $('pBirth').value || '';
+      var age = null;
+      if(birth){
+        age = ageFromBirth(birth);
+      } else if(state.baseAge !== null && state.baseAge !== undefined && state.baseAge !== ''){
+        age = Number(state.baseAge);
+        if(!isFinite(age) || age < 0) age = null;
+      }
+      var animalKey = state.current ? state.current.animal : state.selected;
+      var human = age !== null ? Math.round(animals[animalKey].fn(age)) : null;
+      return {
+        animal: animalKey,
+        name: name,
+        breed: $('pBreed').value.trim(),
+        birth: birth,
+        weight: $('pWeight').value.trim(),
+        vacc: $('pVacc').value.trim(),
+        notes: $('pNotes').value.trim(),
+        age: age,
+        human: human,
+        status: human !== null ? statusFor(human) : '',
+        photo: state.photo || null
+      };
+    }
+
+    function renderPhoto(){
+      var img = $('ppImg');
+      var emoji = $('ppEmoji');
+      if(state.photo){
+        img.src = state.photo;
+        img.style.display = 'block';
+        emoji.style.display = 'none';
+        $('removePhoto').hidden = false;
+      } else {
+        img.removeAttribute('src');
+        img.style.display = 'none';
+        emoji.style.display = 'block';
+        $('removePhoto').hidden = true;
+      }
+      if(state.current) emoji.textContent = animals[state.current.animal].emoji;
+    }
+
+    function renderPassportCard(){
+      var p = collectPassport();
+      $('ppName').textContent = p.name;
+      $('ppSpecies').textContent = animals[p.animal].name.toLowerCase() + (p.breed ? ' · ' + p.breed : '');
+      $('ppEmoji').textContent = animals[p.animal].emoji;
+      $('ppHuman').textContent = p.human !== null ? p.human : '—';
+      $('ppUnit').textContent = p.human !== null ? yearsWord(p.human) : '';
+      $('ppStatus').textContent = p.status || 'возраст пока не указан';
+      $('ppBirth').textContent = p.birth ? formatDate(p.birth) : '—';
+      $('ppWeight').textContent = p.weight ? formatWeight(p.weight) : '—';
+      $('ppVaccLine').textContent = p.vacc ? 'прививки: ' + p.vacc : '';
+      $('ppNotes').textContent = p.notes || '';
+      $('ppSerial').textContent = serialFor(p.animal + '|' + p.name.toLowerCase());
+    }
+
+    function showPassport(isGuest){
+      if(!isGuest) state.calcScroll = window.scrollY;
+      $('calcView').hidden = true;
+      $('passportView').hidden = false;
+      $('passportView').classList.toggle('guest', !!isGuest);
+      $('guestNote').hidden = !isGuest;
+      $('guestActions').hidden = !isGuest;
+      $('passportBack').hidden = !!isGuest;
+      document.title = isGuest && state.current
+        ? 'Паспорт ' + state.current.name + ' — PetAge'
+        : 'Паспорт питомца — PetAge';
+      window.scrollTo(0,0);
+    }
+
+    function closePassport(){
+      $('passportView').hidden = true;
+      $('calcView').hidden = false;
+      $('passportView').classList.remove('guest');
+      document.title = 'PetAge — калькулятор возраста питомцев';
+      window.scrollTo(0, state.calcScroll || 0);
+    }
+
+    function openPassport(animalKey, name, baseAge){
+      var key = animalKey + '|' + String(name).toLowerCase();
+      var saved = state.passports[key] || null;
+      state.baseAge = (baseAge !== undefined && baseAge !== null)
+        ? baseAge
+        : (saved ? saved.age : 0);
+      state.current = {
+        animal: animalKey,
+        name: saved ? saved.name : name,
+        age: state.baseAge
+      };
+      state.photo = saved && saved.photo ? saved.photo : null;
+      state.editingKey = saved ? key : null;
+      fillPassportForm(saved || {
+        name: name,
+        breed: '',
+        birth: '',
+        weight: '',
+        vacc: '',
+        notes: ''
+      });
+      renderPhoto();
+      renderPassportCard();
+      showPassport(false);
+    }
+
+    function savePassport(){
+      var p = collectPassport();
+      if(p.birth && ageFromBirth(p.birth) === null){
+        toast('Проверь дату рождения.');
+        return;
+      }
+      if(p.age === null){
+        toast('Не хватает возраста: укажи дату рождения.');
+        return;
+      }
+      var key = p.animal + '|' + p.name.toLowerCase();
+      var next = Object.assign({}, state.passports);
+      if(state.editingKey && state.editingKey !== key) delete next[state.editingKey];
+      p.updatedAt = Date.now();
+      next[key] = p;
+
+      var keys = Object.keys(next);
+      if(keys.length > 10){
+        keys.sort(function(a,b){ return (next[b].updatedAt || 0) - (next[a].updatedAt || 0); });
+        keys.slice(10).forEach(function(k){ delete next[k]; });
+      }
+
+      try {
+        localStorage.setItem(LS_PASS, JSON.stringify(next));
+      } catch(e){
+        toast('Не хватило места. Попробуй фото поменьше.');
+        return;
+      }
+
+      state.passports = next;
+      state.editingKey = key;
+      state.lastKey = key;
+      try { localStorage.setItem(LS_LAST, key); } catch(e){}
+      renderLastPass();
+      toast('Паспорт сохранён.');
+    }
+
+    function buildLink(p){
+      var payload = {
+        v: 1,
+        a: p.animal,
+        n: p.name,
+        b: p.breed,
+        bd: p.birth,
+        w: p.weight,
+        vc: p.vacc,
+        nt: p.notes,
+        ag: p.age
+      };
+      var json = JSON.stringify(payload);
+      var bytes = new TextEncoder().encode(json);
+      var bin = '';
+      for(var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      var enc = btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+      return location.href.split('#')[0] + '#pet=' + enc;
+    }
+
+    function parseGuestHash(){
+      var hash = location.hash;
+      if(hash.indexOf('#pet=') !== 0 || hash.length > 6000) return null;
+      var s = hash.slice(5).replace(/-/g,'+').replace(/_/g,'/');
+      while(s.length % 4) s += '=';
+      try {
+        var bin = atob(s);
+        var bytes = new Uint8Array(bin.length);
+        for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        var json = new TextDecoder().decode(bytes);
+        var data = JSON.parse(json);
+        return (data && typeof data === 'object') ? data : null;
+      } catch(e){
+        return null;
+      }
+    }
+
+    function fillGuest(g){
+      var animalKey = animals[g.a] ? g.a : 'cat';
+      var age = Number(g.ag);
+      if(!isFinite(age) || age < 0 || age > 300) age = 0;
+      var name = (typeof g.n === 'string' ? g.n.slice(0,40).trim() : '') || 'Питомец';
+      state.current = { animal: animalKey, name: name, age: age };
+      state.baseAge = age;
+      state.photo = null;
+      state.editingKey = null;
+
+      $('pName').value = name;
+      $('pBreed').value = typeof g.b === 'string' ? g.b.slice(0,60) : '';
+      $('pBirth').value = typeof g.bd === 'string' ? g.bd.slice(0,10) : '';
+      $('pWeight').value = typeof g.w === 'string' ? g.w.slice(0,10) : '';
+      $('pVacc').value = typeof g.vc === 'string' ? g.vc.slice(0,90) : '';
+      $('pNotes').value = typeof g.nt === 'string' ? g.nt.slice(0,160) : '';
+
+      renderPhoto();
+      renderPassportCard();
+      showPassport(true);
+    }
+
+    function fileToPhoto(file){
+      if(!file || !/^image\//.test(file.type)){
+        toast('Нужен файл изображения.');
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function(e){
+        var img = new Image();
+        img.onload = function(){
+          var max = 640;
+          var w = img.width;
+          var h = img.height;
+          if(w > max || h > max){
+            var k = max / Math.max(w,h);
+            w = Math.round(w * k);
+            h = Math.round(h * k);
+          }
+          var c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          c.getContext('2d').drawImage(img,0,0,w,h);
+          try {
+            state.photo = c.toDataURL('image/jpeg',0.8);
+          } catch(err){
+            toast('Не получилось обработать фото.');
+            return;
+          }
+          renderPhoto();
+          toast('Фото добавлено. Не забудь сохранить.');
+        };
+        img.onerror = function(){ toast('Не получилось прочитать фото.'); };
+        img.src = e.target.result;
+      };
+      reader.onerror = function(){ toast('Не получилось прочитать файл.'); };
+      reader.readAsDataURL(file);
+    }
+
+    var camStream = null;
+    function openCamera(){
+      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+        toast('Камера недоступна — загрузи фото.');
+        return;
+      }
+      $('camOverlay').classList.add('show');
+      navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal:'environment' } },
+        audio: false
+      }).then(function(stream){
+        camStream = stream;
+        var video = $('camVideo');
+        video.srcObject = stream;
+        var playing = video.play();
+        if(playing && playing.catch) playing.catch(function(){});
+      }).catch(function(){
+        closeCamera();
+        toast('Камера не открылась — загрузи фото.');
+      });
+    }
+
+    function closeCamera(){
+      if(camStream){
+        camStream.getTracks().forEach(function(track){ track.stop(); });
+        camStream = null;
+      }
+      var video = $('camVideo');
+      if(video) video.srcObject = null;
+      $('camOverlay').classList.remove('show');
+    }
+
+    function shoot(){
+      var video = $('camVideo');
+      if(!video.videoWidth){
+        toast('Камера ещё не готова.');
+        return;
+      }
+      var max = 640;
+      var w = video.videoWidth;
+      var h = video.videoHeight;
+      if(w > max || h > max){
+        var k = max / Math.max(w,h);
+        w = Math.round(w * k);
+        h = Math.round(h * k);
+      }
+      var c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      c.getContext('2d').drawImage(video,0,0,w,h);
+      try {
+        state.photo = c.toDataURL('image/jpeg',0.8);
+      } catch(e){
+        toast('Не получилось сделать снимок.');
+        return;
+      }
+      closeCamera();
+      renderPhoto();
+      toast('Фото добавлено. Не забудь сохранить.');
+    }
+
+    function getPhotoImage(cb){
+      if(!state.photo){ cb(null); return; }
+      var img = new Image();
+      img.onload = function(){ cb(img); };
+      img.onerror = function(){ cb(null); };
+      img.src = state.photo;
+    }
+
+    function pathRoundRect(ctx,x,y,w,h,r){
+      ctx.beginPath();
+      ctx.moveTo(x+r,y);
+      ctx.lineTo(x+w-r,y);
+      ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+      ctx.lineTo(x+w,y+h-r);
+      ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+      ctx.lineTo(x+r,y+h);
+      ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+      ctx.lineTo(x,y+r);
+      ctx.quadraticCurveTo(x,y,x+r,y);
+      ctx.closePath();
+    }
+
+    function drawCover(ctx,img,x,y,w,h){
+      var scale = Math.max(w / img.width, h / img.height);
+      var sw = w / scale;
+      var sh = h / scale;
+      var sx = (img.width - sw) / 2;
+      var sy = (img.height - sh) / 2;
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    }
+
+    function fitFont(ctx,text,maxWidth,start,min,weight,family){
+      var size = start;
+      while(size > min){
+        ctx.font = weight + ' ' + size + 'px ' + family;
+        if(ctx.measureText(text).width <= maxWidth) return size;
+        size -= 2;
+      }
+      ctx.font = weight + ' ' + min + 'px ' + family;
+      return min;
+    }
+
+    function trimText(ctx,text,maxWidth){
+      if(ctx.measureText(text).width <= maxWidth) return text;
+      var t = text;
+      while(t.length > 1 && ctx.measureText(t + '…').width > maxWidth){
+        t = t.slice(0,-1);
+      }
+      return t + '…';
+    }
+
+    function wrapText(ctx,text,x,y,maxWidth,lineHeight,maxLines){
+      var words = text.split(' ');
+      var line = '';
+      var lines = [];
+      for(var i = 0; i < words.length; i++){
+        var test = line ? line + ' ' + words[i] : words[i];
+        if(ctx.measureText(test).width > maxWidth && line){
+          lines.push(line);
+          line = words[i];
+        } else {
+          line = test;
+        }
+      }
+      if(line) lines.push(line);
+      if(lines.length > maxLines){
+        lines = lines.slice(0,maxLines);
+        lines[maxLines-1] = lines[maxLines-1].replace(/[ ,.]+$/,'') + '…';
+      }
+      lines.forEach(function(l,i){ ctx.fillText(l,x,y + i*lineHeight); });
+    }
+
+    function renderCardCanvas(p,img){
+      var W = 1080;
+      var H = 1350;
+      var c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      var x = c.getContext('2d');
+
+      x.fillStyle = '#121212';
+      x.fillRect(0,0,W,H);
+      x.fillStyle = 'rgba(255,255,255,0.035)';
+      for(var yy = 18; yy < H; yy += 26){
+        for(var xx = 18; xx < W; xx += 26){
+          x.fillRect(xx,yy,1.5,1.5);
+        }
+      }
+
+      pathRoundRect(x,48,48,W-96,H-96,26);
+      x.fillStyle = '#1E1E24';
+      x.fill();
+      x.strokeStyle = '#33333B';
+      x.lineWidth = 2;
+      x.stroke();
+
+      x.textBaseline = 'alphabetic';
+      x.textAlign = 'left';
+      x.fillStyle = '#F5F5F5';
+      x.font = '700 46px Georgia, serif';
+      x.fillText('PetAge',84,132);
+      var brandWidth = x.measureText('PetAge').width;
+      x.fillStyle = '#FF6B35';
+      x.fillText('.',84 + brandWidth,132);
+
+      x.fillStyle = '#8A8A94';
+      x.font = '17px Consolas, monospace';
+      x.textAlign = 'right';
+      x.fillText('ПАСПОРТ ПИТОМЦА',W-84,126);
+      x.textAlign = 'left';
+
+      x.strokeStyle = '#33333B';
+      x.beginPath();
+      x.moveTo(84,162);
+      x.lineTo(W-84,162);
+      x.stroke();
+
+      var px = 84;
+      var py = 190;
+      var pw = W - 168;
+      var ph = 500;
+      x.save();
+      pathRoundRect(x,px,py,pw,ph,18);
+      x.clip();
+      if(img){
+        drawCover(x,img,px,py,pw,ph);
+      } else {
+        x.fillStyle = '#121212';
+        x.fillRect(px,py,pw,ph);
+        x.fillStyle = '#F5F5F5';
+        x.font = '240px Georgia, serif';
+        x.textAlign = 'center';
+        x.textBaseline = 'middle';
+        x.fillText(animals[p.animal].emoji, W/2, py + ph/2);
+      }
+      x.restore();
+      pathRoundRect(x,px,py,pw,ph,18);
+      x.strokeStyle = '#33333B';
+      x.lineWidth = 2;
+      x.stroke();
+
+      x.textAlign = 'left';
+      x.textBaseline = 'alphabetic';
+
+      var nameSize = fitFont(x,p.name,W-168,86,38,'700','Georgia, serif');
+      x.font = '700 ' + nameSize + 'px Georgia, serif';
+      x.fillStyle = '#FFFFFF';
+      x.fillText(p.name,84,790);
+
+      var species = (animals[p.animal].name.toLowerCase() + (p.breed ? ' · ' + p.breed : '')).toUpperCase();
+      x.font = '18px Consolas, monospace';
+      x.fillStyle = '#8A8A94';
+      x.fillText(trimText(x,species,W-168),84,832);
+
+      x.font = '700 150px Georgia, serif';
+      x.fillStyle = '#FF6B35';
+      var ageText = String(p.human);
+      x.fillText(ageText,84,985);
+      var ageWidth = x.measureText(ageText).width;
+
+      x.font = '32px Georgia, serif';
+      x.fillStyle = '#9A9AA5';
+      x.fillText(yearsWord(p.human),84 + ageWidth + 16,985);
+
+      x.font = '15px Consolas, monospace';
+      x.fillStyle = '#73737C';
+      x.fillText('ПО-ЧЕЛОВЕЧЕСКИ',84,1022);
+
+      x.font = 'italic 30px Georgia, serif';
+      x.fillStyle = '#E8E8EC';
+      wrapText(x,'«' + (p.status || 'возраст не указан') + '»',84,1078,W-168,40,2);
+
+      x.strokeStyle = '#33333B';
+      x.beginPath();
+      x.moveTo(84,1150);
+      x.lineTo(W-84,1150);
+      x.stroke();
+
+      var cols = [
+        ['РОДИЛСЯ', p.birth ? formatDate(p.birth) : '—', 84, 260],
+        ['ВЕС', p.weight ? formatWeight(p.weight) : '—', 420, 260],
+        ['№', serialFor(p.animal + '|' + p.name.toLowerCase()), 760, 236]
+      ];
+      cols.forEach(function(col){
+        x.font = '13px Consolas, monospace';
+        x.fillStyle = '#73737C';
+        x.fillText(col[0],col[2],1178);
+        x.font = '20px Consolas, monospace';
+        x.fillStyle = '#E8E8EC';
+        x.fillText(trimText(x,col[1],col[3]),col[2],1206);
+      });
+
+      x.font = '14px Consolas, monospace';
+      x.fillStyle = '#66666F';
+      x.fillText('PetAge — считаем по-человечески',84,1268);
+
+      return c;
+    }
+
+    function slug(text){
+      var s = String(text).trim().replace(/\s+/g,'-').replace(/[\\/:*?"<>|#%&{}$!'@+`=]+/g,'').slice(0,32);
+      return s || 'питомец';
+    }
+
+    function downloadPassport(){
+      var p = collectPassport();
+      if(p.age === null){
+        toast('Сначала укажи возраст или дату рождения.');
+        return;
+      }
+      toast('Готовим карточку…');
+      getPhotoImage(function(img){
+        var canvas = renderCardCanvas(p,img);
+        canvas.toBlob(function(blob){
+          if(!blob){ toast('Не получилось сохранить карточку.'); return; }
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'petage-паспорт-' + slug(p.name) + '.png';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+          toast('Карточка сохранена.');
+        }, 'image/png');
+      });
+    }
+
+    $('passportBtn').addEventListener('click', function(){
+      if(!state.current) return;
+      openPassport(state.current.animal, state.current.name, state.current.age);
+    });
+
+    $('lastPassBtn').addEventListener('click', function(){
+      var key = this.dataset.key;
+      var p = state.passports[key];
+      if(!p) return;
+      openPassport(p.animal, p.name, p.age);
+    });
+
+    $('passportBack').addEventListener('click', closePassport);
+
+    ['pName','pBreed','pBirth','pWeight','pVacc','pNotes'].forEach(function(id){
+      $(id).addEventListener('input', renderPassportCard);
+    });
+
+    $('cameraBtn').addEventListener('click', openCamera);
+    $('uploadBtn').addEventListener('click', function(){ $('photoInput').click(); });
+    $('photoInput').addEventListener('change', function(){
+      var file = this.files && this.files[0];
+      if(file) fileToPhoto(file);
+      this.value = '';
+    });
+    $('removePhoto').addEventListener('click', function(){
+      state.photo = null;
+      renderPhoto();
+      toast('Фото убрано. Не забудь сохранить.');
+    });
+    $('camClose').addEventListener('click', closeCamera);
+    $('camShoot').addEventListener('click', shoot);
+    $('camOverlay').addEventListener('click', function(e){
+      if(e.target === this) closeCamera();
+    });
+
+    $('savePassport').addEventListener('click', savePassport);
+    $('shareLinkBtn').addEventListener('click', function(){
+      var p = collectPassport();
+      if(p.age === null){
+        toast('Сначала укажи возраст или дату рождения.');
+        return;
+      }
+      writeClipboard(buildLink(p), function(){ toast('Ссылка скопирована.'); });
+    });
+    $('downloadBtn').addEventListener('click', downloadPassport);
+
+    /* ---------- общий чат владельцев ---------- */
+    var FEED_LIMIT = 50;
+    var LS_FEED_NAME = 'petage_feed_name';
+    var LOCAL_CHAT_URL = 'http://127.0.0.1:8000/#chat';
+
+    var feedPosts = [];
+    var feedAttach = null;
+    var feedLoading = false;
+    var feedPosting = false;
+    var feedFrom = 'calc';
+    var feedReturnScroll = 0;
+
+    function feedApi(path, options){
+      var opts = options || {};
+      var headers = { Accept: 'application/json' };
+      if(opts.body) headers['Content-Type'] = 'application/json';
+      var ctrl = window.AbortController ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 12000) : 0;
+
+      return fetch('/api/' + path, {
+        method: opts.method || 'GET',
+        headers: headers,
+        body: opts.body || undefined,
+        signal: ctrl ? ctrl.signal : undefined
+      }).then(function(res){
+        clearTimeout(timer);
+        return res.text().then(function(text){
+          var data = null;
+          if(text){
+            try { data = JSON.parse(text); } catch(e){ data = null; }
+          }
+          if(!res.ok){
+            var err = new Error('feed');
+            err.status = res.status;
+            err.data = data;
+            throw err;
+          }
+          return data;
+        });
+      }, function(err){
+        clearTimeout(timer);
+        throw err;
+      });
+    }
+
+    function feedErrorText(err){
+      if(err && err.status === 404) return 'api не найдено — перезапусти server.py';
+      if(err && err.status === 400) return 'сервер отклонил пост — проверь текст';
+      if(err && err.status >= 500) return 'сервер сломался — смотри консоль';
+      if(err && err.name === 'AbortError') return 'сервер не ответил — попробуй ещё раз';
+      if(err && !err.status) return 'сервер не отвечает — запусти server.py';
+      return 'лента не загрузилась — проверь server.py';
+    }
+
+    function showFeedComposer(){
+      $('feedComposer').hidden = false;
+      $('feedToolbar').hidden = false;
+    }
+
+    function postsWord(n){
+      var tail = n % 100;
+      var digit = n % 10;
+      if(tail > 10 && tail < 20) return 'записей';
+      if(digit === 1) return 'запись';
+      if(digit >= 2 && digit <= 4) return 'записи';
+      return 'записей';
+    }
+
+    function feedClock(){
+      var d = new Date();
+      return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+    }
+
+    function timeAgo(value){
+      var t = Date.parse(value);
+      if(!isFinite(t)) return '';
+      var diff = Math.max(0, Date.now() - t);
+      var min = Math.floor(diff / 60000);
+      if(min < 1) return 'только что';
+      if(min < 60) return min + ' мин назад';
+      var hours = Math.floor(min / 60);
+      if(hours < 24) return hours + ' ч назад';
+      var days = Math.floor(hours / 24);
+      if(days === 1) return 'вчера';
+      if(days < 7) return days + ' дн назад';
+      var d = new Date(t);
+      return String(d.getDate()).padStart(2,'0') + '.' + String(d.getMonth()+1).padStart(2,'0');
+    }
+
+    function loadFeed(){
+      if(feedLoading) return;
+      feedLoading = true;
+      $('feedRefresh').disabled = true;
+      $('feedStatus').textContent = 'загружаю…';
+
+      feedApi('posts?limit=' + FEED_LIMIT).then(function(rows){
+        feedPosts = Array.isArray(rows) ? rows : [];
+        renderFeed();
+        $('feedStatus').textContent = feedPosts.length
+          ? feedPosts.length + ' ' + postsWord(feedPosts.length) + ' · ' + feedClock()
+          : 'пока пусто';
+      }, function(err){
+        $('feedStatus').textContent = feedErrorText(err);
+        if(!feedPosts.length){
+          $('feedEmpty').hidden = false;
+          $('feedEmpty').textContent = 'Сервер не отвечает. Запусти server.py и обнови страницу.';
+        }
+      }).then(function(){
+        feedLoading = false;
+        $('feedRefresh').disabled = false;
+      });
+    }
+
+    function textOf(value, max){
+      return typeof value === 'string' ? value.slice(0, max) : '';
+    }
+
+    function buildPost(post){
+      var card = document.createElement('article');
+      card.className = 'feed-post';
+
+      var head = document.createElement('div');
+      head.className = 'post-head';
+      var author = document.createElement('span');
+      author.className = 'post-author';
+      author.textContent = textOf(post.author, 24).trim() || 'Аноним';
+      var time = document.createElement('span');
+      time.className = 'post-time';
+      time.textContent = timeAgo(post.created_at);
+      head.append(author, time);
+      card.appendChild(head);
+
+      var bodyText = textOf(post.body, 280).trim();
+      if(bodyText){
+        var body = document.createElement('p');
+        body.className = 'post-body';
+        body.textContent = bodyText;
+        card.appendChild(body);
+      }
+
+      var animalKey = animals[post.animal] ? post.animal : null;
+      var petName = textOf(post.pet_name, 20).trim();
+      if(animalKey && petName){
+        var strip = document.createElement('div');
+        strip.className = 'post-passport';
+
+        var emoji = document.createElement('span');
+        emoji.className = 'post-emoji';
+        emoji.textContent = animals[animalKey].emoji;
+
+        var main = document.createElement('div');
+        main.className = 'post-pp';
+
+        var name = document.createElement('div');
+        name.className = 'post-pp-name';
+        name.textContent = petName;
+        main.appendChild(name);
+
+        var rawHuman = post.pet_human;
+        var human = (rawHuman === null || rawHuman === undefined || rawHuman === '')
+          ? NaN
+          : Number(rawHuman);
+        var sub = document.createElement('div');
+        sub.className = 'post-pp-sub';
+        sub.textContent = animals[animalKey].name.toLowerCase() +
+          (isFinite(human) && human >= 0 ? ' · ' + Math.round(human) + ' ' + yearsWord(human) : '');
+        main.appendChild(sub);
+
+        var statusText = textOf(post.status, 120).trim();
+        if(statusText){
+          var status = document.createElement('div');
+          status.className = 'post-pp-status';
+          status.textContent = statusText;
+          main.appendChild(status);
+        }
+
+        strip.append(emoji, main);
+        card.appendChild(strip);
+      }
+
+      return card;
+    }
+
+    function renderFeed(){
+      var list = $('feedList');
+      list.textContent = '';
+      $('feedEmpty').hidden = feedPosts.length > 0;
+      if(feedPosts.length){
+        feedPosts.forEach(function(post){
+          if(post && typeof post === 'object') list.appendChild(buildPost(post));
+        });
+      } else {
+        $('feedEmpty').textContent = 'Пока тихо. Напиши первым.';
+      }
+    }
+
+    function updateFeedCount(){
+      var field = $('feedBody');
+      if(field.value.length > 280) field.value = field.value.slice(0, 280);
+      $('feedCount').textContent = field.value.length + '/280';
+      $('feedSend').disabled = feedPosting || (!field.value.trim() && !feedAttach);
+    }
+
+    function setFeedAttach(p){
+      if(!p) return;
+      var animalKey = animals[p.animal] ? p.animal : 'cat';
+      var humanRaw = p.human;
+      var human = (humanRaw === null || humanRaw === undefined || humanRaw === '' || !isFinite(Number(humanRaw)))
+        ? null
+        : Math.max(0, Math.min(300, Math.round(Number(humanRaw))));
+      feedAttach = {
+        animal: animalKey,
+        name: (typeof p.name === 'string' ? p.name : 'Питомец').slice(0, 20),
+        human: human,
+        status: typeof p.status === 'string' ? p.status.slice(0, 120) : ''
+      };
+      $('faEmoji').textContent = animals[animalKey].emoji;
+      $('faName').textContent = feedAttach.name;
+      $('faSub').textContent = animals[animalKey].name.toLowerCase() +
+        (human !== null ? ' · ' + human + ' ' + yearsWord(human) : '');
+      $('feedAttach').hidden = false;
+      updateFeedCount();
+    }
+
+    function clearFeedAttach(){
+      feedAttach = null;
+      $('feedAttach').hidden = true;
+      updateFeedCount();
+    }
+
+    function attachPassportToPost(){
+      var p = null;
+      if(state.current){
+        p = collectPassport();
+      } else {
+        var keys = Object.keys(state.passports);
+        if(keys.length){
+          keys.sort(function(a,b){
+            return (state.passports[b].updatedAt || 0) - (state.passports[a].updatedAt || 0);
+          });
+          p = state.passports[keys[0]];
+        }
+      }
+      if(!p){
+        toast('Сначала заполни паспорт питомца.');
+        return;
+      }
+      setFeedAttach(p);
+      toast('Паспорт прикреплён.');
+    }
+
+    function sendPost(){
+      if(feedPosting) return;
+      var body = $('feedBody').value.trim();
+      if(!body && !feedAttach){
+        toast('Напиши пару слов или прикрепи паспорт.');
+        return;
+      }
+      if(body.length > 280) body = body.slice(0, 280);
+      var typedAuthor = $('feedName').value.trim().slice(0, 24);
+      var author = typedAuthor || 'Аноним';
+      var payload = { author: author, body: body };
+      if(feedAttach){
+        payload.animal = feedAttach.animal;
+        payload.pet_name = feedAttach.name;
+        payload.pet_human = feedAttach.human;
+        payload.status = feedAttach.status || null;
+      }
+
+      feedPosting = true;
+      $('feedSend').disabled = true;
+      $('feedSend').textContent = 'Шлём…';
+
+      feedApi('posts', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }).then(function(rows){
+        $('feedBody').value = '';
+        clearFeedAttach();
+        if(typedAuthor){
+          try { localStorage.setItem(LS_FEED_NAME, typedAuthor); } catch(e){}
+          $('feedName').value = typedAuthor;
+        }
+        if(Array.isArray(rows) && rows.length){
+          feedPosts.unshift(rows[0]);
+          feedPosts = feedPosts.slice(0, FEED_LIMIT);
+          renderFeed();
+          $('feedStatus').textContent = 'опубликовано · ' + feedClock();
+        } else {
+          loadFeed();
+        }
+        toast('Опубликовано.');
+      }, function(err){
+        toast(feedErrorText(err));
+        $('feedStatus').textContent = feedErrorText(err);
+      }).then(function(){
+        feedPosting = false;
+        $('feedSend').textContent = 'Отправить';
+        updateFeedCount();
+      });
+    }
+
+    function openFeed(from){
+      if(location.protocol === 'file:'){
+        location.href = LOCAL_CHAT_URL;
+        return;
+      }
+      feedFrom = from || 'calc';
+      feedReturnScroll = window.scrollY;
+      $('calcView').hidden = true;
+      $('passportView').hidden = true;
+      $('feedView').hidden = false;
+      document.title = 'Общий чат — PetAge';
+      window.scrollTo(0, 0);
+      showFeedComposer();
+      loadFeed();
+    }
+
+    function closeFeed(){
+      $('feedView').hidden = true;
+      if(feedFrom === 'passport'){
+        $('passportView').hidden = false;
+        var guest = $('passportView').classList.contains('guest');
+        document.title = guest && state.current
+          ? 'Паспорт ' + state.current.name + ' — PetAge'
+          : 'Паспорт питомца — PetAge';
+      } else {
+        $('calcView').hidden = false;
+        document.title = 'PetAge — калькулятор возраста питомцев';
+      }
+      window.scrollTo(0, feedReturnScroll);
+    }
+
+    function initFeed(){
+      try {
+        var savedName = localStorage.getItem(LS_FEED_NAME);
+        if(savedName) $('feedName').value = savedName;
+      } catch(e){}
+      updateFeedCount();
+      showFeedComposer();
+    }
+
+    $('feedBtn').addEventListener('click', function(){ openFeed('calc'); });
+    $('feedBack').addEventListener('click', closeFeed);
+    $('feedBody').addEventListener('input', updateFeedCount);
+    $('feedBody').addEventListener('keydown', function(e){
+      if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){
+        e.preventDefault();
+        sendPost();
+      }
+    });
+    $('feedName').addEventListener('input', function(){
+      this.value = this.value.replace(/\s{2,}/g, ' ');
+      try { localStorage.setItem(LS_FEED_NAME, this.value.trim()); } catch(e){}
+    });
+    $('feedSend').addEventListener('click', sendPost);
+    $('attachPassportBtn').addEventListener('click', attachPassportToPost);
+    $('faRemove').addEventListener('click', function(){ clearFeedAttach(); });
+    $('feedRefresh').addEventListener('click', loadFeed);
+    $('publishBtn').addEventListener('click', function(){
+      setFeedAttach(collectPassport());
+      openFeed('passport');
+    });
+    $('guestCta').addEventListener('click', function(){
+      location.href = location.href.split('#')[0];
+    });
+
+    document.addEventListener('keydown', function(e){
+      if(e.key !== 'Escape') return;
+      if($('camOverlay').classList.contains('show')){ closeCamera(); return; }
+      if($('overlay').classList.contains('show')){ closePaywall(); return; }
+      if(!$('feedView').hidden) closeFeed();
+    });
+
+    $('pBirth').max = new Date().toISOString().slice(0,10);
+
+    renderPro();
+    renderAnimals();
+    renderHistory();
+    renderLastPass();
+    initFeed();
+
+    var guest = parseGuestHash();
+    if(guest){
+      fillGuest(guest);
+    } else if(location.hash === '#chat'){
+      openFeed('calc');
+    }
+  })();
+</script>
+</body>
+</html>
